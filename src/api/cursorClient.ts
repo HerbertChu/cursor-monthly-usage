@@ -1,0 +1,116 @@
+import type {
+  AggregatedUsageResponse,
+  CurrentPeriodResponse,
+  LegacyUsageResponse,
+  PlanInfoResponse,
+  UsageSnapshot
+} from "./types";
+import {
+  fromAggregatedUsage,
+  fromCurrentPeriod,
+  fromLegacyUsage
+} from "../model/usage";
+
+const API_ORIGIN = "https://api2.cursor.sh";
+const SERVICE = "/aiserver.v1.DashboardService";
+
+export class CursorApiError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number
+  ) {
+    super(message);
+    this.name = "CursorApiError";
+  }
+}
+
+function describe(status: number, body: string): string {
+  if (status === 401 || status === 403) {
+    return "Cursor rejected the access token (not logged in).";
+  }
+  const detail = body.trim().slice(0, 140);
+  return `Cursor API returned ${status}${detail ? `: ${detail}` : ""}`;
+}
+
+export class CursorClient {
+  constructor(private readonly log: (message: string) => void = () => {}) {}
+
+  private async rpc<T>(
+    method: string,
+    token: string,
+    body: unknown = {},
+    signal?: AbortSignal
+  ): Promise<T | undefined> {
+    const response = await fetch(`${API_ORIGIN}${SERVICE}/${method}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "Connect-Protocol-Version": "1"
+      },
+      body: JSON.stringify(body),
+      signal
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      throw new CursorApiError(
+        describe(response.status, await response.text().catch(() => "")),
+        response.status
+      );
+    }
+
+    if (!response.ok) {
+      this.log(`${method} -> ${response.status}`);
+      return undefined;
+    }
+
+    return (await response.json()) as T;
+  }
+
+  async getUsage(token: string, signal?: AbortSignal): Promise<UsageSnapshot> {
+    const [current, plan] = await Promise.all([
+      this.rpc<CurrentPeriodResponse>("GetCurrentPeriodUsage", token, {}, signal),
+      this.rpc<PlanInfoResponse>("GetPlanInfo", token, {}, signal)
+    ]);
+
+    const currentPeriod = current ?? {};
+    const planInfo = plan ?? {};
+
+    const fromPlan = fromCurrentPeriod(currentPeriod, planInfo);
+    if (fromPlan) {
+      return fromPlan;
+    }
+
+    const aggregated = await this.rpc<AggregatedUsageResponse>(
+      "GetAggregatedUsageEvents",
+      token,
+      {},
+      signal
+    );
+    if (aggregated) {
+      const snapshot = fromAggregatedUsage(aggregated, currentPeriod, planInfo);
+      if (snapshot) {
+        return snapshot;
+      }
+    }
+
+    const legacyResponse = await fetch(`${API_ORIGIN}/auth/usage`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal
+    });
+    if (legacyResponse.ok) {
+      const legacy = (await legacyResponse.json()) as LegacyUsageResponse;
+      const snapshot = fromLegacyUsage(legacy, planInfo);
+      if (snapshot) {
+        return snapshot;
+      }
+    } else if (legacyResponse.status === 401 || legacyResponse.status === 403) {
+      throw new CursorApiError(
+        describe(legacyResponse.status, ""),
+        legacyResponse.status
+      );
+    }
+
+    throw new CursorApiError("Cursor returned no usable usage data.");
+  }
+}
