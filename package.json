@@ -1,0 +1,104 @@
+{
+  "name": "cursor-monthly-usage",
+  "displayName": "Cursor Monthly Usage",
+  "description": "See your Cursor monthly usage in the status bar and a compact dashboard.",
+  "version": "0.2.1",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HerbertChu/cursor-monthly-usage.git"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "cursor",
+    "usage",
+    "billing",
+    "statusbar"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "cursorMonthlyUsage.show",
+        "title": "Cursor Monthly Usage: Show"
+      },
+      {
+        "command": "cursorMonthlyUsage.refresh",
+        "title": "Cursor Monthly Usage: Refresh"
+      },
+      {
+        "command": "cursorMonthlyUsage.setToken",
+        "title": "Cursor Monthly Usage: Set Token"
+      },
+      {
+        "command": "cursorMonthlyUsage.clearToken",
+        "title": "Cursor Monthly Usage: Clear Token"
+      }
+    ],
+    "configuration": {
+      "title": "Cursor Monthly Usage",
+      "properties": {
+        "cursorMonthlyUsage.refreshIntervalSeconds": {
+          "type": "number",
+          "default": 300,
+          "minimum": 60,
+          "description": "How often to refresh usage, in seconds."
+        },
+        "cursorMonthlyUsage.warningThreshold": {
+          "type": "number",
+          "default": 80,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Show a warning when usage reaches this percentage."
+        },
+        "cursorMonthlyUsage.criticalThreshold": {
+          "type": "number",
+          "default": 95,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Show an error when usage reaches this percentage."
+        },
+        "cursorMonthlyUsage.stateDbPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to Cursor's state.vscdb file."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "test": "npm run test:build && node --test dist-test/**/*.test.js",
+    "e2e": "esbuild scripts/e2e.ts --bundle --platform=node --format=esm --loader:.wasm=binary --external:node:sqlite --outfile=dist-test/e2e.mjs && node dist-test/e2e.mjs",
+    "test:build": "esbuild test/**/*.test.ts --bundle --platform=node --format=cjs --loader:.wasm=binary --outdir=dist-test",
+    "package": "npm run check && npm run build && vsce package --no-dependencies --allow-missing-repository"
+  },
+  "dependencies": {
+    "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/sql.js": "^1.4.9",
+    "@types/vscode": "^1.96.0",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}
