@@ -4,7 +4,8 @@ import type {
   HardLimitResponse,
   LegacyUsageResponse,
   PlanInfoResponse,
-  UsageSnapshot
+  UsageSnapshot,
+  UsageSummaryResponse
 } from "../api/types";
 
 function finiteNumber(value: unknown): number | undefined {
@@ -34,6 +35,36 @@ export function parseDate(value: unknown): Date | undefined {
 
 export function planCycleEnd(plan: PlanInfoResponse): Date | undefined {
   return parseDate(plan.planInfo?.billingCycleEnd);
+}
+
+function planNameFromMembership(membershipType?: string): string | undefined {
+  if (!membershipType) {
+    return undefined;
+  }
+  return membershipType.charAt(0).toUpperCase() + membershipType.slice(1);
+}
+
+/**
+ * Dashboard card from GET /auth/usage-summary. Amounts are cents.
+ */
+export function fromUsageSummary(
+  summary: UsageSummaryResponse
+): UsageSnapshot | undefined {
+  const overall = summary.individualUsage?.overall;
+  const usedCents = finiteNumber(overall?.used) ?? 0;
+  const limitCents = finiteNumber(overall?.limit);
+  if (limitCents === undefined || limitCents <= 0) {
+    return undefined;
+  }
+
+  return {
+    kind: "money",
+    used: usedCents / 100,
+    limit: limitCents / 100,
+    currency: "USD",
+    planName: planNameFromMembership(summary.membershipType),
+    cycleEnd: parseDate(summary.billingCycleEnd)
+  };
 }
 
 /**

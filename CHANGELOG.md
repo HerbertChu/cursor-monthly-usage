@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- Prefer `GET /auth/usage-summary` for used/limit/reset date, matching the
+  official dashboard card in a single request.
+
 ## 0.2.2
 
 - For Enterprise plans, use `GetHardLimit.perUserMonthlyLimitDollars` as the

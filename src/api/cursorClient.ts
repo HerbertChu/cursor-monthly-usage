@@ -5,12 +5,14 @@ import type {
   LegacyUsageResponse,
   PlanInfoResponse,
   StripeProfileResponse,
-  UsageSnapshot
+  UsageSnapshot,
+  UsageSummaryResponse
 } from "./types";
 import {
   fromAggregatedUsage,
   fromCurrentPeriod,
-  fromLegacyUsage
+  fromLegacyUsage,
+  fromUsageSummary
 } from "../model/usage";
 
 const API_ORIGIN = "https://api2.cursor.sh";
@@ -69,6 +71,31 @@ export class CursorClient {
     return (await response.json()) as T;
   }
 
+  private async getJson<T>(
+    pathname: string,
+    token: string,
+    signal?: AbortSignal
+  ): Promise<T | undefined> {
+    const response = await fetch(`${API_ORIGIN}${pathname}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      throw new CursorApiError(
+        describe(response.status, await response.text().catch(() => "")),
+        response.status
+      );
+    }
+
+    if (!response.ok) {
+      this.log(`GET ${pathname} -> ${response.status}`);
+      return undefined;
+    }
+
+    return (await response.json()) as T;
+  }
+
   private async stripeProfile(
     token: string,
     signal?: AbortSignal
@@ -85,6 +112,18 @@ export class CursorClient {
   }
 
   async getUsage(token: string, signal?: AbortSignal): Promise<UsageSnapshot> {
+    const summary = await this.getJson<UsageSummaryResponse>(
+      "/auth/usage-summary",
+      token,
+      signal
+    );
+    if (summary) {
+      const snapshot = fromUsageSummary(summary);
+      if (snapshot) {
+        return snapshot;
+      }
+    }
+
     const [current, plan, stripe] = await Promise.all([
       this.rpc<CurrentPeriodResponse>("GetCurrentPeriodUsage", token, {}, signal),
       this.rpc<PlanInfoResponse>("GetPlanInfo", token, {}, signal),

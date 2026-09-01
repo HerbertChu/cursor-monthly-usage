@@ -15,7 +15,7 @@ without opening the billing dashboard.
 
 ## Install
 
-Download `cursor-monthly-usage-0.2.2.vsix` from the
+Download `cursor-monthly-usage-0.2.3.vsix` from the
 [latest GitHub release](https://github.com/HerbertChu/cursor-monthly-usage/releases/latest),
 then in Cursor open the Command Palette and choose **Extensions: Install from VSIX…**.
 
@@ -23,24 +23,22 @@ To build it yourself:
 
 1. Run `npm install`.
 2. Run `npm run package`.
-3. Install the generated `cursor-monthly-usage-0.2.2.vsix` the same way.
+3. Install the generated `cursor-monthly-usage-0.2.3.vsix` the same way.
 
 Click the usage item in Cursor's status bar to open the full card. You can also
 run **Cursor Monthly Usage: Show** from the Command Palette.
 
 ## How usage is resolved
 
-Plans expose usage differently, so the extension tries three sources in order:
+Plans expose usage differently, so the extension tries these sources in order:
 
-1. `GetCurrentPeriodUsage` — `planUsage` or `spendLimitUsage`, in cents.
-2. `GetAggregatedUsageEvents` — `totalCostCents` measured against
+1. `GET /auth/usage-summary` — `individualUsage.overall` used/limit in cents,
+   plus `billingCycleEnd`. This matches the official dashboard card.
+2. `GetCurrentPeriodUsage` — `planUsage` or `spendLimitUsage`, in cents.
+3. `GetAggregatedUsageEvents` — `totalCostCents` measured against
    `GetHardLimit.perUserMonthlyLimitDollars` (falling back to
-   `displayThreshold`). This is the path used by Enterprise and token-based
-   plans, which report no `planUsage`.
-3. `/auth/usage` — per-model request quotas.
-
-The reset date comes from `GetPlanInfo`, because the period endpoint can return
-a cycle boundary equal to the current time.
+   `displayThreshold`). Used when the summary endpoint is unavailable.
+4. `/auth/usage` — per-model request quotas.
 
 ## Authentication and privacy
 

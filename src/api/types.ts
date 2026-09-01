@@ -54,6 +54,27 @@ export interface StripeProfileResponse {
   teamId?: string | number;
 }
 
+export interface UsageBucket {
+  enabled?: boolean;
+  used?: string | number;
+  limit?: string | number;
+  remaining?: string | number;
+}
+
+export interface UsageSummaryResponse {
+  billingCycleStart?: string;
+  billingCycleEnd?: string;
+  membershipType?: string;
+  limitType?: string;
+  isUnlimited?: boolean;
+  individualUsage?: {
+    overall?: UsageBucket;
+  };
+  teamUsage?: {
+    onDemand?: UsageBucket;
+  };
+}
+
 export interface AggregatedUsageResponse {
   totalCostCents?: number;
   aggregations?: Array<{

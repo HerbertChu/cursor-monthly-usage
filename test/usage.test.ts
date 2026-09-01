@@ -4,11 +4,43 @@ import {
   fromAggregatedUsage,
   fromCurrentPeriod,
   fromLegacyUsage,
+  fromUsageSummary,
   parseDate,
   usagePercent
 } from "../src/model/usage";
 
 const SEP_1_2026 = 1788220800000;
+const OCT_1_2026 = Date.parse("2026-10-01T00:00:00.000Z");
+
+test("maps usage-summary cents to the dashboard card", () => {
+  const snapshot = fromUsageSummary({
+    billingCycleStart: "2026-09-01T00:00:00.000Z",
+    billingCycleEnd: "2026-10-01T00:00:00.000Z",
+    membershipType: "enterprise",
+    individualUsage: {
+      overall: { enabled: true, used: 649, limit: 20000, remaining: 19351 }
+    }
+  });
+
+  assert.ok(snapshot);
+  assert.equal(snapshot.kind, "money");
+  assert.equal(snapshot.used, 6.49);
+  assert.equal(snapshot.limit, 200);
+  assert.equal(snapshot.planName, "Enterprise");
+  assert.equal(snapshot.cycleEnd?.getTime(), OCT_1_2026);
+});
+
+test("treats missing usage-summary spend as zero", () => {
+  const snapshot = fromUsageSummary({
+    billingCycleEnd: "2026-10-01T00:00:00.000Z",
+    membershipType: "enterprise",
+    individualUsage: { overall: { enabled: true, limit: 20000 } }
+  });
+
+  assert.ok(snapshot);
+  assert.equal(snapshot.used, 0);
+  assert.equal(snapshot.limit, 200);
+});
 
 test("maps current-period cents to monthly dollars", () => {
   const snapshot = fromCurrentPeriod({
