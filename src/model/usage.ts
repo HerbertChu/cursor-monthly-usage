@@ -1,6 +1,7 @@
 import type {
   AggregatedUsageResponse,
   CurrentPeriodResponse,
+  HardLimitResponse,
   LegacyUsageResponse,
   PlanInfoResponse,
   UsageSnapshot
@@ -36,30 +37,53 @@ export function planCycleEnd(plan: PlanInfoResponse): Date | undefined {
 }
 
 /**
+ * Enterprise per-user monthly cap from GetHardLimit. Do not use `hardLimit`:
+ * that is the team-wide ceiling (e.g. 51000), not the dashboard card.
+ */
+export function monthlyLimitDollars(
+  hardLimit: HardLimitResponse = {},
+  current: CurrentPeriodResponse = {}
+): number | undefined {
+  const perUser =
+    finiteNumber(hardLimit.perUserMonthlyLimitDollars) ??
+    finiteNumber(hardLimit.hardLimitPerUser);
+  if (perUser !== undefined && perUser > 0) {
+    return perUser;
+  }
+
+  const display = finiteNumber(current.displayThreshold);
+  return display !== undefined && display > 0 ? display : undefined;
+}
+
+/**
  * Enterprise and token-based accounts report no `planUsage`; spend is only
- * available as aggregated usage events measured against `displayThreshold`.
+ * available as aggregated usage events measured against the per-user cap.
  */
 export function fromAggregatedUsage(
   aggregated: AggregatedUsageResponse,
   current: CurrentPeriodResponse,
-  plan: PlanInfoResponse
+  plan: PlanInfoResponse,
+  hardLimit: HardLimitResponse = {}
 ): UsageSnapshot | undefined {
+  // A fresh billing cycle returns an empty object until the first event, which
+  // still means zero spend rather than missing data.
   const totalCents =
     finiteNumber(aggregated.totalCostCents) ??
     aggregated.aggregations?.reduce(
       (sum, entry) => sum + (finiteNumber(entry.totalCents) ?? 0),
       0
-    );
-  const threshold = finiteNumber(current.displayThreshold);
+    ) ??
+    0;
+  const limit = monthlyLimitDollars(hardLimit, current);
 
-  if (totalCents === undefined || threshold === undefined || threshold <= 0) {
+  if (limit === undefined) {
     return undefined;
   }
 
   return {
     kind: "money",
     used: totalCents / 100,
-    limit: threshold,
+    limit,
     currency: "USD",
     planName: plan.planInfo?.planName,
     cycleEnd: planCycleEnd(plan) ?? parseDate(current.billingCycleEnd)

@@ -15,7 +15,7 @@ without opening the billing dashboard.
 
 ## Install
 
-Download `cursor-monthly-usage-0.2.1.vsix` from the
+Download `cursor-monthly-usage-0.2.2.vsix` from the
 [latest GitHub release](https://github.com/HerbertChu/cursor-monthly-usage/releases/latest),
 then in Cursor open the Command Palette and choose **Extensions: Install from VSIX…**.
 
@@ -23,7 +23,7 @@ To build it yourself:
 
 1. Run `npm install`.
 2. Run `npm run package`.
-3. Install the generated `cursor-monthly-usage-0.2.1.vsix` the same way.
+3. Install the generated `cursor-monthly-usage-0.2.2.vsix` the same way.
 
 Click the usage item in Cursor's status bar to open the full card. You can also
 run **Cursor Monthly Usage: Show** from the Command Palette.
@@ -34,7 +34,8 @@ Plans expose usage differently, so the extension tries three sources in order:
 
 1. `GetCurrentPeriodUsage` — `planUsage` or `spendLimitUsage`, in cents.
 2. `GetAggregatedUsageEvents` — `totalCostCents` measured against
-   `displayThreshold`. This is the path used by Enterprise and token-based
+   `GetHardLimit.perUserMonthlyLimitDollars` (falling back to
+   `displayThreshold`). This is the path used by Enterprise and token-based
    plans, which report no `planUsage`.
 3. `/auth/usage` — per-model request quotas.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+- For Enterprise plans, use `GetHardLimit.perUserMonthlyLimitDollars` as the
+  monthly cap (the official dashboard's `$200`) instead of `displayThreshold`.
+- Show zero spend instead of failing at the start of a billing cycle, when the
+  aggregated usage endpoint returns an empty response.
+
 ## 0.2.1
 
 - Recover automatically when a stored token is rejected: fall back to the local

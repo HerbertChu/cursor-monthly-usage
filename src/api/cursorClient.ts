@@ -1,8 +1,10 @@
 import type {
   AggregatedUsageResponse,
   CurrentPeriodResponse,
+  HardLimitResponse,
   LegacyUsageResponse,
   PlanInfoResponse,
+  StripeProfileResponse,
   UsageSnapshot
 } from "./types";
 import {
@@ -67,14 +69,37 @@ export class CursorClient {
     return (await response.json()) as T;
   }
 
+  private async stripeProfile(
+    token: string,
+    signal?: AbortSignal
+  ): Promise<StripeProfileResponse | undefined> {
+    const response = await fetch(`${API_ORIGIN}/auth/full_stripe_profile`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal
+    });
+    if (!response.ok) {
+      this.log(`full_stripe_profile -> ${response.status}`);
+      return undefined;
+    }
+    return (await response.json()) as StripeProfileResponse;
+  }
+
   async getUsage(token: string, signal?: AbortSignal): Promise<UsageSnapshot> {
-    const [current, plan] = await Promise.all([
+    const [current, plan, stripe] = await Promise.all([
       this.rpc<CurrentPeriodResponse>("GetCurrentPeriodUsage", token, {}, signal),
-      this.rpc<PlanInfoResponse>("GetPlanInfo", token, {}, signal)
+      this.rpc<PlanInfoResponse>("GetPlanInfo", token, {}, signal),
+      this.stripeProfile(token, signal)
     ]);
 
     const currentPeriod = current ?? {};
     const planInfo = plan ?? {};
+    const hardLimit =
+      (await this.rpc<HardLimitResponse>(
+        "GetHardLimit",
+        token,
+        stripe?.teamId ? { teamId: stripe.teamId } : {},
+        signal
+      )) ?? {};
 
     const fromPlan = fromCurrentPeriod(currentPeriod, planInfo);
     if (fromPlan) {
@@ -88,7 +113,12 @@ export class CursorClient {
       signal
     );
     if (aggregated) {
-      const snapshot = fromAggregatedUsage(aggregated, currentPeriod, planInfo);
+      const snapshot = fromAggregatedUsage(
+        aggregated,
+        currentPeriod,
+        planInfo,
+        hardLimit
+      );
       if (snapshot) {
         return snapshot;
       }

@@ -44,6 +44,16 @@ export interface PlanInfoResponse {
   };
 }
 
+export interface HardLimitResponse {
+  hardLimit?: string | number;
+  hardLimitPerUser?: string | number;
+  perUserMonthlyLimitDollars?: string | number;
+}
+
+export interface StripeProfileResponse {
+  teamId?: string | number;
+}
+
 export interface AggregatedUsageResponse {
   totalCostCents?: number;
   aggregations?: Array<{

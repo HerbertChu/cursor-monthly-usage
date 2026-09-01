@@ -34,6 +34,31 @@ test("falls back to spend-limit usage", () => {
   assert.equal(snapshot.limit, 50);
 });
 
+test("ignores the team-wide hardLimit when choosing the card cap", () => {
+  const snapshot = fromAggregatedUsage(
+    { totalCostCents: 235 },
+    { displayThreshold: 100 },
+    {},
+    { hardLimit: 51000 }
+  );
+
+  assert.ok(snapshot);
+  assert.equal(snapshot.limit, 100);
+});
+
+test("prefers the per-user hard limit over displayThreshold", () => {
+  const snapshot = fromAggregatedUsage(
+    { totalCostCents: 235 },
+    { displayThreshold: 100 },
+    { planInfo: { planName: "Enterprise", billingCycleEnd: String(SEP_1_2026) } },
+    { hardLimit: 51000, hardLimitPerUser: 200, perUserMonthlyLimitDollars: 200 }
+  );
+
+  assert.ok(snapshot);
+  assert.equal(snapshot.used, 2.35);
+  assert.equal(snapshot.limit, 200);
+});
+
 test("builds enterprise usage from aggregated events and display threshold", () => {
   const snapshot = fromAggregatedUsage(
     { totalCostCents: 4280.271331999999 },
@@ -47,6 +72,20 @@ test("builds enterprise usage from aggregated events and display threshold", () 
   assert.equal(snapshot.limit, 100);
   assert.equal(snapshot.planName, "Enterprise");
   assert.equal(snapshot.cycleEnd?.getTime(), SEP_1_2026);
+});
+
+test("reports zero spend when a fresh cycle has no usage events yet", () => {
+  const snapshot = fromAggregatedUsage(
+    {},
+    {},
+    { planInfo: { planName: "Enterprise", billingCycleEnd: String(SEP_1_2026) } },
+    { perUserMonthlyLimitDollars: 200 }
+  );
+
+  assert.ok(snapshot);
+  assert.equal(snapshot.used, 0);
+  assert.equal(snapshot.limit, 200);
+  assert.equal(usagePercent(snapshot), 0);
 });
 
 test("sums per-model cents when no total is provided", () => {
