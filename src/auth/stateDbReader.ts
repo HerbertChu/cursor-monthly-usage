@@ -3,6 +3,12 @@ import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import {
+  decryptSafeStorageValue,
+  isSafeStorageValue,
+  type SafeStorageOptions,
+  userDataDirFromStateDb
+} from "./safeStorage";
 
 const execFileAsync = promisify(execFile);
 
@@ -135,7 +141,8 @@ async function readWithSqlJs(dbPath: string): Promise<string | undefined> {
 
 export async function readTokenFromStateDb(
   dbPath: string,
-  onDiagnostic?: (message: string) => void
+  onDiagnostic?: (message: string) => void,
+  safeStorage: SafeStorageOptions = {}
 ): Promise<string | undefined> {
   const readers: Array<[string, (p: string) => Promise<string | undefined>]> = [
     ["node:sqlite", readWithNodeSqlite],
@@ -149,6 +156,25 @@ export async function readTokenFromStateDb(
       if (raw === undefined) {
         onDiagnostic?.(`${label}: no token stored under ${TOKEN_KEY}`);
         continue;
+      }
+      if (isSafeStorageValue(raw)) {
+        // Every reader returns the same ciphertext, so a decryption failure
+        // is final; retrying would only repeat any Keychain prompt.
+        try {
+          const decrypted = await decryptSafeStorageValue(raw, {
+            userDataDir: userDataDirFromStateDb(dbPath),
+            ...safeStorage
+          });
+          const token = normalizeToken(decrypted);
+          onDiagnostic?.(
+            `${label}: ${token ? "encrypted token decrypted" : "decrypted value is not a usable token"}`
+          );
+          return token;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          onDiagnostic?.(`${label}: token is encrypted (safeStorage), decryption failed: ${message}`);
+          return undefined;
+        }
       }
       const token = normalizeToken(raw);
       if (token) {

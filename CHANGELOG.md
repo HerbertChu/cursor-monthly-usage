@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+- Support Cursor 3.2x, which stores `cursorAuth/accessToken` encrypted with
+  Electron safeStorage (`cursor-safe-storage:v1:`). The token is decrypted
+  locally using the macOS Keychain, Windows DPAPI, or the Linux Secret Service.
+
 ## 0.2.3
 
 - Prefer `GET /auth/usage-summary` for used/limit/reset date, matching the

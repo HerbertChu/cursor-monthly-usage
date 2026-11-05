@@ -2,7 +2,7 @@
   "name": "cursor-monthly-usage",
   "displayName": "Cursor Monthly Usage",
   "description": "See your Cursor monthly usage in the status bar and a compact dashboard.",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publisher": "local",
   "license": "MIT",
   "repository": {

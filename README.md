@@ -15,7 +15,7 @@ without opening the billing dashboard.
 
 ## Install
 
-Download `cursor-monthly-usage-0.2.3.vsix` from the
+Download `cursor-monthly-usage-0.2.4.vsix` from the
 [latest GitHub release](https://github.com/HerbertChu/cursor-monthly-usage/releases/latest),
 then in Cursor open the Command Palette and choose **Extensions: Install from VSIX…**.
 
@@ -23,7 +23,7 @@ To build it yourself:
 
 1. Run `npm install`.
 2. Run `npm run package`.
-3. Install the generated `cursor-monthly-usage-0.2.3.vsix` the same way.
+3. Install the generated `cursor-monthly-usage-0.2.4.vsix` the same way.
 
 Click the usage item in Cursor's status bar to open the full card. You can also
 run **Cursor Monthly Usage: Show** from the Command Palette.
@@ -49,6 +49,16 @@ access token. Otherwise, it reads `cursorAuth/accessToken` from Cursor's local
 - macOS: `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`
 - Linux: `~/.config/Cursor/User/globalStorage/state.vscdb`
 - Windows: `%APPDATA%\Cursor\User\globalStorage\state.vscdb`
+
+Cursor 3.2x and later store this value encrypted with Electron safeStorage
+(`cursor-safe-storage:v1:…`). The extension decrypts it locally with the same
+OS-held key Cursor uses:
+
+- macOS: the `Cursor Safe Storage` Keychain item. The first lookup shows a
+  Keychain prompt for `security`; choose **Always Allow** to avoid repeats.
+- Windows: the DPAPI-protected key in `%APPDATA%\Cursor\Local State`.
+- Linux: the Secret Service password (via `secret-tool`), or Chromium's fixed
+  fallback key when no keyring is available.
 
 That database can grow to several gigabytes, so it is queried with `node:sqlite`
 when available, then the `sqlite3` binary, and only falls back to loading the
